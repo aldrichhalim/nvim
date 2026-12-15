@@ -1,424 +1,151 @@
--- Bootstrap lazy.nvim
-local lazypath = vim.fn.stdpath('data') .. '/lazy/lazy.nvim'
-if not (vim.uv or vim.loop).fs_stat(lazypath) then
-  local lazyrepo = 'https://github.com/folke/lazy.nvim.git'
-  local out = vim.fn.system({
-    'git',
-    'clone',
-    '--filter=blob:none',
-    '--branch=stable',
-    lazyrepo,
-    lazypath,
-  })
-  if vim.v.shell_error ~= 0 then
-    vim.api.nvim_echo({
-      { 'Failed to clone lazy.nvim:\n', 'ErrorMsg' },
-      { out, 'WarningMsg' },
-      { '\nPress any key to exit...' },
-    }, true, {})
-    vim.fn.getchar()
-    os.exit(1)
-  end
-end
-vim.opt.rtp:prepend(lazypath)
-
--- Make sure to setup `mapleader` and `maplocalleader` before
--- loading lazy.nvim so that mappings are correct.
--- This is also a good place to setup other settings (vim.opt)
+-- Must be set before any <leader> mapping is defined.
 vim.g.mapleader = ' '
-vim.g.maplocalleader = '\\'
+vim.g.maplocalleader = ' '
 
--- Optimizations
-vim.g.loaded_gzip = 1
-vim.g.loaded_zip = 1
-vim.g.loaded_zipPlugin = 1
-vim.g.loaded_tar = 1
-vim.g.loaded_tarPlugin = 1
-vim.g.loaded_getscript = 1
-vim.g.loaded_getscriptPlugin = 1
-vim.g.loaded_vimball = 1
-vim.g.loaded_vimballPlugin = 1
-vim.g.loaded_2html_plugin = 1
-vim.g.loaded_matchit = 1
-vim.g.loaded_matchparen = 1
-vim.g.loaded_logiPat = 1
-vim.g.loaded_rrhelper = 1
+-- nvim-tree replaces netrw; disable netrw this early so it never loads.
+vim.g.loaded_netrw = 1
+vim.g.loaded_netrwPlugin = 1
 
--- Core settings
-vim.opt.number = true
-vim.opt.relativenumber = true
-vim.opt.tabstop = 2
-vim.opt.shiftwidth = 2
-vim.opt.expandtab = true
-vim.opt.smartindent = true
-vim.opt.ignorecase = true
-vim.opt.smartcase = true
-vim.opt.signcolumn = 'yes:2'
-vim.opt.updatetime = 250
-vim.opt.timeoutlen = 300
-vim.opt.undofile = true
-vim.opt.scrolloff = 8
-vim.opt.sidescrolloff = 8
-vim.opt.splitbelow = true
-vim.opt.splitright = true
-vim.opt.termguicolors = true
-vim.opt.conceallevel = 2
+vim.o.number = true
+vim.o.relativenumber = true
 
--- Disable auto comment continuation
-vim.api.nvim_create_autocmd('BufEnter', {
-  callback = function()
-    vim.opt.formatoptions:remove({ 'c', 'r', 'o' })
-  end,
-})
+-- Indent with 4 spaces; .editorconfig files and filetype plugins (e.g. Go uses tabs) still override this.
+vim.o.expandtab = true
+vim.o.tabstop = 4
+vim.o.shiftwidth = 4
 
--- Folding setup
-vim.o.foldcolumn = '0'
-vim.o.foldlevel = 99
-vim.o.foldlevelstart = 99
-vim.o.foldenable = true
+-- Search: case-insensitive unless the pattern has a capital. hlsearch/incsearch are already on by default.
+vim.o.ignorecase = true
+vim.o.smartcase = true
+vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR><Esc>', { desc = 'Clear search highlight' })
 
--- Enable LSP
+-- Move selected lines (J/K, like VS Code's Alt+Up/Down): reselect (gv) and reindent (=) after each move.
+vim.keymap.set('x', 'J', ":m '>+1<CR>gv=gv", { silent = true, desc = 'Move selection down' })
+vim.keymap.set('x', 'K', ":m '<-2<CR>gv=gv", { silent = true, desc = 'Move selection up' })
+
+vim.pack.add {
+  -- nvim-lspconfig only supplies server defaults (lsp/*.lua); the client is built in.
+  'https://github.com/neovim/nvim-lspconfig',
+  'https://github.com/mason-org/mason.nvim',
+  'https://github.com/mason-org/mason-lspconfig.nvim',
+  -- release tag so blink downloads its prebuilt fuzzy matcher
+  { src = 'https://github.com/saghen/blink.cmp', version = vim.version.range '1.*' },
+  -- main is the rewrite for nvim 0.12+; master is frozen
+  { src = 'https://github.com/nvim-treesitter/nvim-treesitter', version = 'main' },
+  'https://github.com/nvim-lua/plenary.nvim', -- telescope dependency
+  { src = 'https://github.com/nvim-telescope/telescope.nvim', version = vim.version.range '0.2.*' },
+  'https://github.com/lewis6991/gitsigns.nvim',
+  'https://github.com/stevearc/conform.nvim',
+  'https://github.com/NMAC427/guess-indent.nvim',
+  'https://github.com/lukas-reineke/indent-blankline.nvim',
+  'https://github.com/nvim-tree/nvim-tree.lua',
+  'https://github.com/nvim-tree/nvim-web-devicons', -- file icons; needs a Nerd Font in the terminal
+  'https://github.com/kepano/flexoki-neovim', -- matches the flexoki-light WezTerm scheme
+  'https://github.com/nvim-lualine/lualine.nvim',
+}
+
+-- Teach lua_ls about Neovim's runtime so `vim` isn't an undefined global.
 vim.lsp.config('lua_ls', {
   settings = {
     Lua = {
-      diagnostics = {
-        globals = { 'vim' },
-      },
+      runtime = { version = 'LuaJIT' },
+      workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
     },
   },
 })
-vim.lsp.enable({ 'jdtls', 'pyright', 'ts_ls', 'lua_ls' })
 
--- Setup lazy.nvim
-require('lazy').setup({
-  spec = {
-    {
-      'echasnovski/mini.snippets',
-      version = '*',
-      event = 'InsertEnter',
-      opts = {},
-    },
+require('mason').setup()
+-- Servers installed with :Mason / :MasonInstall are enabled automatically.
+require('mason-lspconfig').setup()
 
-    {
-      'echasnovski/mini.icons',
-      version = '*',
-      event = 'InsertEnter',
-      opts = {},
-    },
+-- blink.cmp also advertises its completion capabilities to every LSP server.
+require('blink.cmp').setup {
+  signature = { enabled = true },
+}
 
-    {
-      'echasnovski/mini.completion',
-      version = '*',
-      event = 'InsertEnter',
-      opts = {},
-    },
+vim.diagnostic.config { virtual_text = true }
 
-    {
-      'mason-org/mason.nvim',
-      cmd = 'Mason',
-      build = ':MasonUpdate',
-      opts = {
-        ui = {
-          border = 'rounded',
-        },
-      },
-    },
-
-    {
-      'mason-org/mason-lspconfig.nvim',
-      event = { 'BufReadPre', 'BufNewFile' },
-      dependencies = {
-        'mason-org/mason.nvim',
-        'neovim/nvim-lspconfig',
-      },
-      opts = {
-        ensure_installed = { 'lua_ls', 'pyright', 'ts_ls', 'jdtls' },
-        automatic_installation = true,
-      },
-    },
-
-    {
-      'nvim-treesitter/nvim-treesitter',
-      event = { 'BufReadPost', 'BufNewFile' },
-      build = ':TSUpdate',
-      config = function()
-        require('nvim-treesitter.configs').setup({
-          ensure_installed = {
-            'lua',
-            'python',
-            'javascript',
-            'typescript',
-            'java',
-            'markdown',
-            'json',
-          },
-          auto_install = true,
-          highlight = {
-            enable = true,
-            additional_vim_regex_highlighting = false,
-          },
-          indent = {
-            enable = true,
-          },
-        })
-
-        -- For gotmpl, yaml, and helm files
-        vim.filetype.add({
-          extension = {
-            gotmpl = 'gotmpl',
-          },
-          pattern = {
-            ['.*/templates/.*%.tpl'] = 'helm',
-            ['.*/templates/.*%.ya?ml'] = 'helm',
-            ['helmfile.*%.ya?ml'] = 'helm',
-          },
-        })
-      end,
-    },
-
-    {
-      'lukas-reineke/indent-blankline.nvim',
-      event = { 'BufReadPost', 'BufNewFile' },
-      main = 'ibl',
-      opts = {
-        indent = {
-          char = '│',
-          tab_char = '│',
-        },
-        scope = {
-          enabled = true,
-          show_start = true,
-          show_end = false,
-        },
-        exclude = {
-          filetypes = {
-            'help',
-            'alpha',
-            'dashboard',
-            'neo-tree',
-            'Trouble',
-            'trouble',
-            'lazy',
-            'mason',
-            'notify',
-            'toggleterm',
-            'lazyterm',
-          },
-        },
-      },
-    },
-
-    {
-      'sainnhe/sonokai',
-      lazy = false,
-      priority = 1000,
-      config = function()
-        vim.g.sonokai_style = 'atlantis'
-        vim.g.sonokai_better_performance = 1
-        vim.g.sonokai_enable_italic = true
-        vim.cmd.colorscheme('sonokai')
-      end,
-    },
-
-    {
-      'nvim-lualine/lualine.nvim',
-      event = 'VeryLazy',
-      dependencies = { 'nvim-tree/nvim-web-devicons' },
-      opts = {
-        options = {
-          theme = 'sonokai',
-          component_separators = '|',
-          section_separators = '',
-        },
-        sections = {
-          lualine_c = {
-            {
-              'filename',
-              path = 1, -- Show relative path
-            },
-          },
-        },
-      },
-    },
-
-    {
-      'nvim-telescope/telescope.nvim',
-      tag = '0.1.8',
-      cmd = 'Telescope',
-      keys = {
-        { '<leader>ff', '<cmd>Telescope find_files<cr>', desc = 'Find files' },
-        { '<leader>fg', '<cmd>Telescope live_grep<cr>', desc = 'Live grep' },
-        { '<leader>fb', '<cmd>Telescope buffers<cr>', desc = 'Buffers' },
-        { '<leader>fh', '<cmd>Telescope help_tags<cr>', desc = 'Help tags' },
-        { '<leader>fr', '<cmd>Telescope oldfiles<cr>', desc = 'Recent files' },
-        {
-          '<leader>fc',
-          '<cmd>Telescope grep_string<cr>',
-          desc = 'Find word under cursor',
-        },
-      },
-      dependencies = {
-        'nvim-lua/plenary.nvim',
-        'nvim-tree/nvim-web-devicons',
-      },
-      config = function()
-        require('telescope').setup({
-          defaults = {
-            mappings = {
-              i = {
-                ['<C-u>'] = false,
-                ['<C-d>'] = false,
-              },
-            },
-            file_ignore_patterns = { 'node_modules', '.git' },
-          },
-        })
-      end,
-    },
-
-    {
-      'windwp/nvim-autopairs',
-      event = 'InsertEnter',
-      config = true,
-    },
-
-    {
-      'folke/todo-comments.nvim',
-      event = { 'BufReadPost', 'BufNewFile' },
-      dependencies = { 'nvim-lua/plenary.nvim' },
-      keys = {
-        {
-          ']t',
-          function()
-            require('todo-comments').jump_next()
-          end,
-          desc = 'Next todo comment',
-        },
-        {
-          '[t',
-          function()
-            require('todo-comments').jump_prev()
-          end,
-          desc = 'Previous todo comment',
-        },
-        { '<leader>ft', '<cmd>TodoTelescope<cr>', desc = 'Find todos' },
-      },
-      opts = {},
-    },
-
-    {
-      'kevinhwang91/nvim-ufo',
-      event = { 'BufReadPost', 'BufNewFile' },
-      dependencies = {
-        'kevinhwang91/promise-async',
-      },
-      keys = {
-        {
-          'zR',
-          function()
-            require('ufo').openAllFolds()
-          end,
-          desc = 'Open all folds',
-        },
-        {
-          'zM',
-          function()
-            require('ufo').closeAllFolds()
-          end,
-          desc = 'Close all folds',
-        },
-        {
-          'zr',
-          function()
-            require('ufo').openFoldsExceptKinds()
-          end,
-          desc = 'Fold less',
-        },
-        {
-          'zm',
-          function()
-            require('ufo').closeFoldsWith()
-          end,
-          desc = 'Fold more',
-        },
-      },
-      config = function()
-        require('ufo').setup({
-          provider_selector = function()
-            return { 'treesitter', 'indent' }
-          end,
-        })
-      end,
-    },
-
-    {
-      'lewis6991/gitsigns.nvim',
-      event = { 'BufReadPre', 'BufNewFile' },
-      opts = {
-        signs = {
-          add = { text = '│' },
-          change = { text = '│' },
-          delete = { text = '_' },
-          topdelete = { text = '‾' },
-          changedelete = { text = '~' },
-          untracked = { text = '┆' },
-        },
-        current_line_blame = false,
-        preview_config = {
-          border = 'rounded',
-        },
-        on_attach = function(bufnr)
-          local gs = package.loaded.gitsigns
-
-          local function map(mode, l, r, opts)
-            opts = opts or {}
-            opts.buffer = bufnr
-            vim.keymap.set(mode, l, r, opts)
-          end
-
-          -- Navigation
-          map('n', ']h', gs.next_hunk, { desc = 'Next git hunk' })
-          map('n', '[h', gs.prev_hunk, { desc = 'Previous git hunk' })
-
-          -- Actions
-          map('n', '<leader>hs', gs.stage_hunk, { desc = 'Stage hunk' })
-          map('n', '<leader>hr', gs.reset_hunk, { desc = 'Reset hunk' })
-          map('n', '<leader>hS', gs.stage_buffer, { desc = 'Stage buffer' })
-          map('n', '<leader>hR', gs.reset_buffer, { desc = 'Reset buffer' })
-          map('n', '<leader>hp', gs.preview_hunk, { desc = 'Preview hunk' })
-          map('n', '<leader>hb', function()
-            gs.blame_line({ full = true })
-          end, { desc = 'Blame line' })
-          map('n', '<leader>hd', gs.diffthis, { desc = 'Diff this' })
-
-          -- Text object
-          map(
-            { 'o', 'x' },
-            'ih',
-            ':<C-U>Gitsigns select_hunk<CR>',
-            { desc = 'Select git hunk' }
-          )
-        end,
-      },
-    },
-  },
-  defaults = {
-    lazy = true,
-    version = false,
-  },
-  install = { colorscheme = { 'sonokai' } },
-  checker = { enabled = false },
-  performance = {
-    rtp = {
-      disabled_plugins = {
-        'gzip',
-        'matchit',
-        'matchparen',
-        'tarPlugin',
-        'tohtml',
-        'tutor',
-        'zipPlugin',
-      },
-    },
-  },
+-- Built-in `gd` is a plain text search in the current file; point it at LSP when a server is attached.
+-- Default alternative, no mapping needed: <C-]> jumps to the LSP definition (via tagfunc), <C-t> jumps back.
+vim.api.nvim_create_autocmd('LspAttach', {
+  callback = function(ev)
+    vim.keymap.set('n', 'gd', vim.lsp.buf.definition, { buffer = ev.buf, desc = 'LSP definition' })
+  end,
 })
+
+-- nvim-treesitter main only installs parsers (:TSInstall <lang>); starting them is up to us.
+vim.api.nvim_create_autocmd('FileType', {
+  callback = function(ev)
+    if pcall(vim.treesitter.start, ev.buf) then
+      vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+      -- FileType can fire for a buffer that isn't in the current window (e.g. a picker preview).
+      local win = vim.fn.bufwinid(ev.buf)
+      if win ~= -1 then
+        vim.wo[win][0].foldmethod = 'expr'
+        vim.wo[win][0].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+      end
+    end
+  end,
+})
+
+-- Don't continue comments on <CR> or o/O. Filetype plugins re-add these flags, hence the FileType autocmd.
+vim.api.nvim_create_autocmd('FileType', {
+  callback = function()
+    vim.opt_local.formatoptions:remove { 'r', 'o' }
+  end,
+})
+
+vim.o.foldlevelstart = 99 -- open files unfolded; zc/zo/zM/zR to fold
+
+-- Telescope loads on first use (~5ms off startup); it needs no setup() with default options.
+for keys, picker in pairs { ff = 'find_files', fg = 'live_grep', fb = 'buffers', fh = 'help_tags' } do
+  vim.keymap.set('n', '<leader>' .. keys, function()
+    require('telescope.builtin')[picker]()
+  end, { desc = 'Telescope ' .. picker })
+end
+
+require('gitsigns').setup()
+-- Draws guides for both tab and space indentation, adapting to each buffer's shiftwidth.
+-- Soft guides: thin bar in Flexoki's faint UI greys, re-applied whenever the colorscheme loads.
+local ibl_hooks = require 'ibl.hooks'
+ibl_hooks.register(ibl_hooks.type.HIGHLIGHT_SETUP, function()
+  vim.api.nvim_set_hl(0, 'IblIndent', { fg = '#DAD8CE' }) -- flexoki-150
+  vim.api.nvim_set_hl(0, 'IblScope', { fg = '#B7B5AC' }) -- flexoki-300
+end)
+require('ibl').setup { indent = { char = '▏' } }
+
+local prettier = { 'prettier' }
+require('conform').setup {
+  formatters_by_ft = {
+    lua = { 'stylua' },
+    python = { 'black' },
+    go = { 'gofmt' },
+    rust = { 'rustfmt' },
+    c = { 'clang-format' },
+    cpp = { 'clang-format' },
+    javascript = prettier,
+    typescript = prettier,
+    javascriptreact = prettier,
+    typescriptreact = prettier,
+    json = prettier,
+    css = prettier,
+    html = prettier,
+    markdown = prettier,
+    yaml = prettier,
+  },
+  -- Filetypes not listed above fall back to the attached LSP server's formatter.
+  default_format_opts = { lsp_format = 'fallback' },
+}
+vim.keymap.set({ 'n', 'x' }, '<leader>fm', function()
+  require('conform').format()
+end, { desc = 'Format' })
+
+-- Match each file's existing indentation; the 4-space defaults above apply to new/empty files.
+require('guess-indent').setup()
+
+require('nvim-tree').setup()
+vim.keymap.set('n', '<leader>e', '<cmd>NvimTreeFindFileToggle<CR>', { desc = 'File tree (reveal current file)' })
+
+vim.cmd.colorscheme 'flexoki-light'
+-- theme 'auto' builds the statusline colours from the active colorscheme (flexoki ships no lualine theme).
+require('lualine').setup()
