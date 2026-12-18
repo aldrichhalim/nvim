@@ -46,16 +46,17 @@ Plugins install themselves on first start.
 
 Leader is space.
 
-| Keys                              | Action                                                                       |
-| --------------------------------- | ---------------------------------------------------------------------------- |
-| `<space>ff` / `fg` / `fb` / `fh`  | Telescope: files / live grep / buffers / help                                |
-| `<space>fm`                       | Format file (or selection) with conform                                      |
-| `<space>e`                        | Toggle file tree, revealing the current file (`g?` inside it lists its keys) |
-| `gd`                              | Go to definition (LSP buffers only)                                          |
-| `<Esc>`                           | Clear search highlight                                                       |
-| `K` / `J` (visual)                | Move selected lines up / down and reindent                                   |
-| `ys{motion}{char}` / `S` (visual) | Surround text, e.g. `ysiw"` quotes a word                                    |
-| `cs{old}{new}` / `ds{char}`       | Change / delete surrounding pair, e.g. `cs"'`, `ds(`                         |
+| Keys                                  | Action                                                                       |
+| ------------------------------------- | ---------------------------------------------------------------------------- |
+| `<space>ff` / `fg` / `fb` / `fh`      | Telescope: files / live grep / buffers / help                                |
+| `<space>fm`                           | Format file (or selection) with conform                                      |
+| `<space>e`                            | Toggle file tree, revealing the current file (`g?` inside it lists its keys) |
+| `gd`                                  | Go to definition (LSP buffers only)                                          |
+| `<Esc>`                               | Clear search highlight                                                       |
+| `K` / `J` (visual)                    | Move selected lines up / down and reindent                                   |
+| `<C-h>` / `<C-j>` / `<C-k>` / `<C-l>` | Move to the window left / below / above / right                              |
+| `ys{motion}{char}` / `S` (visual)     | Surround text, e.g. `ysiw"` quotes a word                                    |
+| `cs{old}{new}` / `ds{char}`           | Change / delete surrounding pair, e.g. `cs"'`, `ds(`                         |
 
 Neovim's built-in LSP keymaps also work: `K` hover, `grn` rename, `gra` code action, `grr` references, `gri` implementation, `gO` symbols, `<C-]>` definition, `<C-t>` jump back, `[d` / `]d` diagnostics, `<C-s>` signature help (insert mode). Folding uses the standard `zc` / `zo` / `zM` / `zR`.
 
