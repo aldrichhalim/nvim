@@ -36,7 +36,7 @@ Plugins install themselves on first start.
 | conform.nvim                      | Formatting                                                                     |
 | guess-indent.nvim                 | Detects each file's indentation style                                          |
 | nvim-tree.lua + nvim-web-devicons | File tree (replaces netrw); icons need a Nerd Font                             |
-| flexoki-neovim                    | Colorscheme (`flexoki-light`), matching the WezTerm theme                      |
+| flexoki-neovim                    | Colorscheme (`flexoki-light`)                                                  |
 | lualine.nvim                      | Statusline; colours follow the active colorscheme                              |
 | nvim-autopairs                    | Auto-close brackets and quotes (skips strings/comments via tree-sitter)        |
 | nvim-surround                     | Add / change / delete surrounding pairs                                        |

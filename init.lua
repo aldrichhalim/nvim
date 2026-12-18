@@ -2,6 +2,9 @@
 -- Sections run top to bottom; order matters where a comment says so.
 -- See README.md for the plugin list, keymaps and how to add/update things.
 
+-- Cache compiled Lua modules; first so every require benefits.
+vim.loader.enable()
+
 --------------------------------------------------------------------------------
 -- Early globals (must run before anything else)
 --------------------------------------------------------------------------------
@@ -95,7 +98,7 @@ vim.pack.add {
   -- UI
   'https://github.com/lewis6991/gitsigns.nvim',
   'https://github.com/lukas-reineke/indent-blankline.nvim',
-  'https://github.com/kepano/flexoki-neovim', -- matches the flexoki-light WezTerm scheme
+  'https://github.com/kepano/flexoki-neovim',
   'https://github.com/nvim-lualine/lualine.nvim',
 }
 
