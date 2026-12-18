@@ -55,6 +55,11 @@ vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR><Esc>', { desc = 'Clear search 
 vim.keymap.set('x', 'J', ":m '>+1<CR>gv=gv", { silent = true, desc = 'Move selection down' })
 vim.keymap.set('x', 'K', ":m '<-2<CR>gv=gv", { silent = true, desc = 'Move selection up' })
 
+-- Move between windows with Ctrl+h/j/k/l instead of <C-w>h/j/k/l.
+for _, key in ipairs { 'h', 'j', 'k', 'l' } do
+  vim.keymap.set('n', '<C-' .. key .. '>', '<C-w>' .. key, { desc = 'Go to window ' .. key })
+end
+
 --------------------------------------------------------------------------------
 -- Plugins
 -- Installed on first start. Update with :lua vim.pack.update(); exact commits
@@ -115,8 +120,13 @@ require('mason').setup()
 require('mason-lspconfig').setup()
 
 -- blink.cmp also advertises its completion capabilities to every LSP server.
--- Keys: <C-n>/<C-p> select, <C-y> accept, <C-e> close, <C-space> open.
+-- Keys: <Tab>/<S-Tab> select (or jump snippet fields), <CR> accept, <C-e> close, <C-space> open.
 require('blink.cmp').setup {
+  keymap = {
+    preset = 'enter',
+    ['<Tab>'] = { 'select_next', 'snippet_forward', 'fallback' },
+    ['<S-Tab>'] = { 'select_prev', 'snippet_backward', 'fallback' },
+  },
   signature = { enabled = true },
 }
 
@@ -172,7 +182,9 @@ for keys, picker in pairs { ff = 'find_files', fg = 'live_grep', fb = 'buffers',
 end
 
 -- File tree. Press g? inside it for its keys.
-require('nvim-tree').setup()
+require('nvim-tree').setup {
+  update_focused_file = { enable = true }, -- follow the current buffer in the tree
+}
 vim.keymap.set('n', '<leader>e', '<cmd>NvimTreeFindFileToggle<CR>', { desc = 'File tree (reveal current file)' })
 
 --------------------------------------------------------------------------------
