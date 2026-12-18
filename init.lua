@@ -166,7 +166,7 @@ vim.api.nvim_create_autocmd('FileType', {
 -- Don't continue comments on <CR> or o/O. Filetype plugins re-add these flags, hence the FileType autocmd.
 vim.api.nvim_create_autocmd('FileType', {
   callback = function()
-    vim.opt_local.formatoptions:remove { 'r', 'o' }
+    vim.opt_local.formatoptions:remove 'ro'
   end,
 })
 
